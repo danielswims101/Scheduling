@@ -1,0 +1,533 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Day Plan</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --navy:#0a1628;
+    --navy-soft:#142238;
+    --teal:#00a8a8;
+    --teal-dark:#007878;
+    --teal-pale:#e3f6f6;
+    --gold:#f4b942;
+    --gold-pale:#fdf3e0;
+    --white:#ffffff;
+    --slate:#5a7a8a;
+    --slate-light:#8fa8b3;
+    --ink:#0d1b2a;
+    --pool:#f3f8f8;
+    --line:#dbe9e9;
+
+    --display:'Oswald',sans-serif;
+    --body:'Inter',sans-serif;
+    --mono:'JetBrains Mono',monospace;
+  }
+  *{box-sizing:border-box;}
+  body{margin:0; font-family:var(--body); background:var(--pool); color:var(--ink); line-height:1.5; -webkit-font-smoothing:antialiased;}
+  ::selection{background:var(--teal); color:white;}
+
+  @media (prefers-reduced-motion: reduce){
+    *{animation-duration:0.01ms !important; transition-duration:0.01ms !important;}
+  }
+
+  button{font-family:var(--body); cursor:pointer;}
+  input, textarea{font-family:var(--body);}
+  *:focus-visible{outline:3px solid var(--gold); outline-offset:2px;}
+
+  .skip-link{position:absolute; left:-999px; top:0; background:var(--gold); color:var(--navy); padding:10px 16px; font-weight:600; z-index:999;}
+  .skip-link:focus{left:8px; top:8px;}
+
+  .topbar{
+    background:var(--navy); color:white; padding:18px 26px;
+    display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:14px;
+    border-bottom:5px solid var(--teal);
+    position:sticky; top:0; z-index:30;
+  }
+  .brand{display:flex; align-items:center; gap:12px;}
+  .brand .mark{
+    width:36px; height:36px; border-radius:50%;
+    background:radial-gradient(circle at 35% 30%, #16283f, var(--navy-soft) 70%);
+    border:2px solid var(--teal); display:flex; align-items:center; justify-content:center;
+    font-family:var(--mono); font-weight:700; font-size:14px; color:var(--teal); flex-shrink:0;
+  }
+  .brand h1{font-family:var(--display); font-size:18px; font-weight:600; margin:0;}
+  .brand .sub{font-family:var(--mono); font-size:10.5px; color:var(--slate-light); letter-spacing:0.08em; text-transform:uppercase;}
+
+  .topbar-actions{display:flex; gap:10px; flex-wrap:wrap;}
+  .btn{font-family:var(--body); font-weight:600; font-size:13.5px; padding:10px 16px; border-radius:7px; border:none; cursor:pointer; transition:transform 0.1s;}
+  .btn:active{transform:scale(0.97);}
+  .btn-teal{background:var(--teal); color:white;}
+  .btn-teal:hover{background:var(--teal-dark);}
+  .btn-ghost{background:rgba(255,255,255,0.08); color:white; border:1.5px solid rgba(255,255,255,0.2);}
+  .btn-ghost:hover{background:rgba(255,255,255,0.15);}
+
+  main{max-width:760px; margin:0 auto; padding:30px 24px 100px;}
+
+  .event-field{
+    background:white; border:1.5px solid var(--line); border-radius:12px;
+    padding:16px 18px; margin-bottom:20px;
+    display:flex; gap:14px; flex-wrap:wrap; align-items:center;
+  }
+  .event-field .ef-title{flex:2; min-width:200px;}
+  .event-field .ef-date{flex:1; min-width:140px;}
+  .event-field label{display:block; font-family:var(--mono); font-size:10px; text-transform:uppercase; letter-spacing:0.06em; color:var(--slate); margin-bottom:5px;}
+  .event-field input{width:100%; padding:9px 11px; border-radius:7px; border:1.5px solid var(--line); font-size:15px; background:var(--pool);}
+  .event-field input:focus{border-color:var(--teal); background:white;}
+
+  .now-banner{
+    display:none;
+    background:var(--navy); color:white; border-radius:12px;
+    padding:14px 18px; margin-bottom:20px;
+    align-items:center; gap:12px;
+    box-shadow:0 10px 24px rgba(10,22,40,0.15);
+  }
+  .now-banner.show{display:flex;}
+  .now-banner .pulse{
+    width:10px; height:10px; border-radius:50%; background:var(--gold); flex-shrink:0;
+    animation:pulse-dot 1.6s ease-in-out infinite;
+  }
+  @keyframes pulse-dot{ 0%,100%{opacity:1; transform:scale(1);} 50%{opacity:0.4; transform:scale(0.8);} }
+  .now-banner .nb-label{font-family:var(--mono); font-size:10.5px; letter-spacing:0.1em; text-transform:uppercase; color:var(--slate-light);}
+  .now-banner .nb-title{font-family:var(--display); font-size:16px; font-weight:600;}
+
+  .timeline{position:relative; padding-left:8px;}
+  .timeline::before{
+    content:""; position:absolute; left:64px; top:6px; bottom:6px; width:2px;
+    background:var(--line);
+  }
+
+  .block{
+    position:relative; display:flex; gap:18px; margin-bottom:14px;
+    padding-left:0;
+  }
+  .block-time{
+    width:64px; flex-shrink:0; padding-top:14px; text-align:right; padding-right:18px;
+    font-family:var(--mono); font-size:13px; font-weight:700; color:var(--slate); position:relative;
+  }
+  .block-time::after{
+    content:""; position:absolute; right:-5px; top:18px; width:10px; height:10px;
+    border-radius:50%; background:var(--line); border:2px solid var(--pool);
+  }
+  .block.is-now .block-time{color:var(--navy);}
+  .block.is-now .block-time::after{background:var(--gold); box-shadow:0 0 0 4px var(--gold-pale);}
+  .block.is-past .block-time{color:var(--slate-light);}
+
+  .block-card{
+    flex:1; background:white; border:1.5px solid var(--line); border-radius:11px;
+    padding:14px 16px; display:flex; gap:12px; align-items:flex-start;
+  }
+  .block.is-now .block-card{border-color:var(--gold); box-shadow:0 0 0 3px var(--gold-pale);}
+  .block.is-past .block-card{opacity:0.55;}
+
+  .drag-handle{font-family:var(--mono); color:var(--slate-light); font-size:13px; padding-top:10px; cursor:grab; user-select:none;}
+  .block-card.dragging{opacity:0.4;}
+
+  .block-fields{flex:1; display:grid; gap:8px;}
+  .block-fields .row1{display:flex; gap:10px; flex-wrap:wrap;}
+  .block-fields .time-input{width:100px; flex-shrink:0;}
+  .block-fields .label-input{flex:1; min-width:140px;}
+  .block-fields input, .block-fields textarea{
+    width:100%; padding:8px 10px; border-radius:6px; border:1.5px solid var(--line);
+    font-size:14px; background:var(--pool);
+  }
+  .block-fields input:focus, .block-fields textarea:focus{border-color:var(--teal); background:white;}
+  .block-fields .time-input input{font-family:var(--mono); font-weight:600;}
+  .block-fields .label-input input{font-family:var(--display); font-size:15px;}
+  .block-fields textarea{resize:vertical; min-height:32px; font-size:13px; color:var(--slate);}
+
+  .remove-btn{background:none; border:none; color:var(--slate-light); font-size:18px; padding:4px; line-height:1; flex-shrink:0;}
+  .remove-btn:hover{color:#c4356f;}
+
+  .add-block-bar{
+    border:2px dashed var(--line); border-radius:11px; padding:14px;
+    text-align:center; color:var(--slate); font-size:13.5px; margin-top:6px; margin-left:82px;
+    background:white;
+  }
+  .add-block-bar:hover{border-color:var(--teal); color:var(--teal-dark);}
+
+  .saved-toast{
+    position:fixed; bottom:24px; left:50%; transform:translateX(-50%) translateY(12px);
+    background:var(--navy); color:white; padding:11px 20px; border-radius:8px;
+    font-size:13px; font-weight:600; box-shadow:0 10px 30px rgba(0,0,0,0.3);
+    opacity:0; transition:opacity 0.25s, transform 0.25s; z-index:300; pointer-events:none;
+  }
+  .saved-toast.show{opacity:1; transform:translateX(-50%) translateY(0);}
+
+  .empty{text-align:center; padding:50px 20px; color:var(--slate);}
+  .empty .ico{font-size:32px; display:block; margin-bottom:10px;}
+  .empty h4{font-family:var(--display); color:var(--navy); font-size:16px; margin:0 0 6px;}
+
+  /* ============ PRINT VIEW ============ */
+  @media print{
+    .topbar, .event-field, .now-banner, .add-block-bar, .drag-handle, .remove-btn, .saved-toast{display:none !important;}
+    body{background:white;}
+    main{max-width:100%; padding:0;}
+    .timeline::before{background:#ccc;}
+    .block-card{box-shadow:none; border:1px solid #ccc;}
+    .block.is-now .block-card, .block.is-past .block-card{opacity:1; border-color:#ccc; box-shadow:none;}
+    .block-fields input, .block-fields textarea{border:none; background:transparent; padding:2px 0; pointer-events:none;}
+    .print-title{display:block !important; text-align:center; margin-bottom:24px;}
+    .print-title h1{font-family:var(--display); font-size:24px; margin:0 0 4px; color:var(--navy);}
+    .print-title .pd{font-family:var(--mono); font-size:12px; color:var(--slate);}
+  }
+  .print-title{display:none;}
+
+  @media (max-width:600px){
+    main{padding:20px 14px 90px;}
+    .timeline::before{left:54px;}
+    .block-time{width:54px; padding-right:12px; font-size:12px;}
+    .add-block-bar{margin-left:66px;}
+    .block-fields .time-input{width:84px;}
+  }
+</style>
+</head>
+<body>
+<a href="#main-content" class="skip-link">Skip to content</a>
+
+<header class="topbar">
+  <div class="brand">
+    <span class="mark">▤</span>
+    <div>
+      <h1>Run of Show</h1>
+      <div class="sub">Banquet timing sheet</div>
+    </div>
+  </div>
+  <div class="topbar-actions">
+    <button class="btn btn-ghost" id="printBtn">Print / PDF</button>
+  </div>
+</header>
+
+<main id="main-content">
+  <div class="print-title">
+    <h1 id="printTitle">Banquet Run of Show</h1>
+    <div class="pd" id="printDate"></div>
+  </div>
+
+  <div class="event-field">
+    <div class="ef-title">
+      <label for="eventTitleInput">Event title</label>
+      <input type="text" id="eventTitleInput" placeholder="e.g. Event/Day Name" value="Season Awards Banquet">
+    </div>
+    <div class="ef-date">
+      <label for="eventDateInput">Event date</label>
+      <input type="date" id="eventDateInput">
+    </div>
+  </div>
+
+  <div class="now-banner" id="nowBanner">
+    <span class="pulse"></span>
+    <div>
+      <div class="nb-label">Happening now</div>
+      <div class="nb-title" id="nowBannerTitle">—</div>
+    </div>
+  </div>
+
+  <div id="timelineWrap"></div>
+
+  <button class="add-block-bar" id="addBlockBtn">+ Add a time block</button>
+</main>
+
+<div class="saved-toast" id="savedToast"></div>
+
+<script>
+/* =====================================================================
+   STORAGE — private to the host building the schedule
+   ===================================================================== */
+const STORE_KEY = "run-of-show-plan";
+
+async function loadPlan(){
+  try{
+    const r = await window.storage.get(STORE_KEY, false);
+    return r ? JSON.parse(r.value) : null;
+  }catch(e){ return null; }
+}
+async function savePlan(p){
+  try{ await window.storage.set(STORE_KEY, JSON.stringify(p), false); }
+  catch(e){ console.error("Save failed", e); }
+}
+
+function uid(){ return "b_" + Date.now() + "_" + Math.random().toString(36).slice(2,8); }
+
+function defaultPlan(){
+  return {
+    title: "Planning",
+    date: "",
+    blocks: [
+      { id: uid(), time: "18:00", label: "Event 1", note: "" },
+      { id: uid(), time: "18:30", label: "Event 2: "" },
+      { id: uid(), time: "19:15", label: "Event 3", note: "Head coach, ~5 min" },
+      { id: uid(), time: "19:30", label: "Event 4", note: "" },
+      { id: uid(), time: "19:45", label: "Event 5", note: "Use the Awards Night reveal tool" },
+      { id: uid(), time: "20:30", label: "Event 6", note: "" },
+    ]
+  };
+}
+
+let plan = defaultPlan();
+
+(async function init(){
+  const loaded = await loadPlan();
+  if(loaded && loaded.blocks && loaded.blocks.length){
+    plan = loaded;
+  }
+  document.getElementById("eventTitleInput").value = plan.title || "";
+  document.getElementById("eventDateInput").value = plan.date || "";
+  bindTopFields();
+  bindAddBlock();
+  bindPrint();
+  renderTimeline();
+  startNowTicker();
+})();
+
+function showToast(msg){
+  const t = document.getElementById("savedToast");
+  t.textContent = msg;
+  t.classList.add("show");
+  setTimeout(()=>t.classList.remove("show"), 1500);
+}
+let saveTimer = null;
+function queueSave(){
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(async ()=>{
+    await savePlan(plan);
+    showToast("Saved");
+  }, 500);
+}
+
+function escapeAttr(str){
+  return (str || "").replace(/&/g,"&amp;").replace(/"/g,"&quot;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+}
+function escapeHtml(str){
+  const d = document.createElement("div");
+  d.textContent = str || "";
+  return d.innerHTML;
+}
+
+function bindTopFields(){
+  document.getElementById("eventTitleInput").addEventListener("input", (e)=>{
+    plan.title = e.target.value;
+    document.getElementById("printTitle").textContent = plan.title || "Run of Show";
+    queueSave();
+  });
+  document.getElementById("eventDateInput").addEventListener("input", (e)=>{
+    plan.date = e.target.value;
+    updatePrintDate();
+    queueSave();
+  });
+  document.getElementById("printTitle").textContent = plan.title || "Run of Show";
+  updatePrintDate();
+}
+
+function updatePrintDate(){
+  const el = document.getElementById("printDate");
+  if(!plan.date){ el.textContent = ""; return; }
+  try{
+    const d = new Date(plan.date + "T00:00:00");
+    el.textContent = d.toLocaleDateString(undefined, { weekday:"long", year:"numeric", month:"long", day:"numeric" });
+  }catch(e){ el.textContent = plan.date; }
+}
+
+function bindPrint(){
+  document.getElementById("printBtn").addEventListener("click", ()=> window.print());
+}
+
+/* =====================================================================
+   TIME HELPERS
+   ===================================================================== */
+function timeToMinutes(t){
+  if(!t) return null;
+  const [h,m] = t.split(":").map(Number);
+  if(isNaN(h) || isNaN(m)) return null;
+  return h*60 + m;
+}
+function formatTime12(t){
+  const mins = timeToMinutes(t);
+  if(mins == null) return t || "—";
+  let h = Math.floor(mins/60) % 24;
+  const m = mins % 60;
+  const ampm = h >= 12 ? "PM" : "AM";
+  let h12 = h % 12; if(h12 === 0) h12 = 12;
+  return `${h12}:${String(m).padStart(2,"0")} ${ampm}`;
+}
+
+/* =====================================================================
+   RENDER TIMELINE
+   ===================================================================== */
+function sortedBlocks(){
+  return plan.blocks.slice().sort((a,b)=>{
+    const am = timeToMinutes(a.time); const bm = timeToMinutes(b.time);
+    if(am == null && bm == null) return 0;
+    if(am == null) return 1;
+    if(bm == null) return -1;
+    return am - bm;
+  });
+}
+
+function renderTimeline(){
+  const wrap = document.getElementById("timelineWrap");
+  if(plan.blocks.length === 0){
+    wrap.innerHTML = `<div class="empty"><span class="ico">🗓️</span><h4>No time blocks yet</h4><p>Add your first one below.</p></div>`;
+    return;
+  }
+
+  const blocks = sortedBlocks();
+  const nowMins = currentMinutesIfToday();
+
+  wrap.innerHTML = `<div class="timeline">${blocks.map((b, idx)=>{
+    const startMins = timeToMinutes(b.time);
+    const nextMins = idx < blocks.length-1 ? timeToMinutes(blocks[idx+1].time) : null;
+    let stateClass = "";
+    if(nowMins != null && startMins != null){
+      const isNow = nowMins >= startMins && (nextMins == null || nowMins < nextMins);
+      const isPast = !isNow && nextMins != null && nowMins >= nextMins;
+      if(isNow) stateClass = "is-now";
+      else if(startMins < nowMins && !isNow) stateClass = "is-past";
+    }
+    return `
+      <div class="block ${stateClass}" data-block-id="${b.id}" draggable="true">
+        <div class="block-time">${escapeHtml(formatTime12(b.time))}</div>
+        <div class="block-card">
+          <span class="drag-handle">⠿</span>
+          <div class="block-fields">
+            <div class="row1">
+              <div class="time-input"><input type="time" data-field="time" data-id="${b.id}" value="${escapeAttr(b.time)}"></div>
+              <div class="label-input"><input type="text" data-field="label" data-id="${b.id}" value="${escapeAttr(b.label)}" placeholder="What's happening"></div>
+            </div>
+            <textarea data-field="note" data-id="${b.id}" placeholder="Optional note (who's speaking, what to bring up, etc.)">${escapeHtml(b.note)}</textarea>
+          </div>
+          <button class="remove-btn" data-remove="${b.id}" aria-label="Remove this block">&times;</button>
+        </div>
+      </div>
+    `;
+  }).join("")}</div>`;
+
+  bindTimelineEvents();
+  updateNowBanner(blocks, nowMins);
+}
+
+function currentMinutesIfToday(){
+  if(!plan.date) return null;
+  const today = new Date();
+  const todayStr = today.getFullYear() + "-" + String(today.getMonth()+1).padStart(2,"0") + "-" + String(today.getDate()).padStart(2,"0");
+  if(plan.date !== todayStr) return null;
+  return today.getHours()*60 + today.getMinutes();
+}
+
+function updateNowBanner(blocks, nowMins){
+  const banner = document.getElementById("nowBanner");
+  if(nowMins == null){ banner.classList.remove("show"); return; }
+  const current = blocks.find((b, idx)=>{
+    const startMins = timeToMinutes(b.time);
+    const nextMins = idx < blocks.length-1 ? timeToMinutes(blocks[idx+1].time) : null;
+    if(startMins == null) return false;
+    return nowMins >= startMins && (nextMins == null || nowMins < nextMins);
+  });
+  if(current){
+    banner.classList.add("show");
+    document.getElementById("nowBannerTitle").textContent = current.label || "(untitled block)";
+  } else {
+    banner.classList.remove("show");
+  }
+}
+
+function startNowTicker(){
+  setInterval(()=>{
+    const blocks = sortedBlocks();
+    const nowMins = currentMinutesIfToday();
+    // refresh now/past classes without a full re-render (avoids disrupting focus while typing)
+    document.querySelectorAll(".block").forEach(el=>{
+      const id = el.dataset.blockId;
+      const b = blocks.find(x=>x.id===id);
+      if(!b) return;
+      const idx = blocks.findIndex(x=>x.id===id);
+      const startMins = timeToMinutes(b.time);
+      const nextMins = idx < blocks.length-1 ? timeToMinutes(blocks[idx+1].time) : null;
+      el.classList.remove("is-now","is-past");
+      if(nowMins != null && startMins != null){
+        const isNow = nowMins >= startMins && (nextMins == null || nowMins < nextMins);
+        if(isNow) el.classList.add("is-now");
+        else if(startMins < nowMins) el.classList.add("is-past");
+      }
+    });
+    updateNowBanner(blocks, nowMins);
+  }, 30000); // every 30s is plenty for a banquet timeline
+}
+
+function bindTimelineEvents(){
+  const wrap = document.getElementById("timelineWrap");
+
+  wrap.querySelectorAll("input[data-field], textarea[data-field]").forEach(el=>{
+    el.addEventListener("input", ()=>{
+      const b = plan.blocks.find(x=>x.id===el.dataset.id);
+      if(b){
+        b[el.dataset.field] = el.value;
+        queueSave();
+        if(el.dataset.field === "time"){
+          // re-render to keep chronological order + now-indicator accurate
+          renderTimeline();
+        }
+      }
+    });
+  });
+
+  wrap.querySelectorAll("[data-remove]").forEach(btn=>{
+    btn.addEventListener("click", ()=>{
+      plan.blocks = plan.blocks.filter(b=>b.id!==btn.dataset.remove);
+      renderTimeline();
+      queueSave();
+    });
+  });
+
+  // drag reorder (manual order overrides chrono sort visually only if times are equal/blank;
+  // since render always sorts by time, dragging is most useful for blocks sharing a time or no time set)
+  let dragId = null;
+  wrap.querySelectorAll(".block").forEach(block=>{
+    block.addEventListener("dragstart", (e)=>{
+      dragId = block.dataset.blockId;
+      block.querySelector(".block-card").classList.add("dragging");
+      e.dataTransfer.effectAllowed = "move";
+    });
+    block.addEventListener("dragend", ()=>{
+      block.querySelector(".block-card").classList.remove("dragging");
+    });
+    block.addEventListener("dragover", (e)=> e.preventDefault());
+    block.addEventListener("drop", (e)=>{
+      e.preventDefault();
+      if(!dragId || dragId === block.dataset.blockId) return;
+      const srcIdx = plan.blocks.findIndex(b=>b.id===dragId);
+      const targetIdx = plan.blocks.findIndex(b=>b.id===block.dataset.blockId);
+      if(srcIdx === -1 || targetIdx === -1) return;
+      const moved = plan.blocks.splice(srcIdx, 1)[0];
+      plan.blocks.splice(targetIdx, 0, moved);
+      renderTimeline();
+      queueSave();
+    });
+  });
+}
+
+function bindAddBlock(){
+  document.getElementById("addBlockBtn").addEventListener("click", ()=>{
+    const last = sortedBlocks()[plan.blocks.length - 1];
+    let nextTime = "19:00";
+    if(last && last.time){
+      const mins = timeToMinutes(last.time);
+      if(mins != null){
+        const newMins = (mins + 15) % (24*60);
+        nextTime = String(Math.floor(newMins/60)).padStart(2,"0") + ":" + String(newMins%60).padStart(2,"0");
+      }
+    }
+    plan.blocks.push({ id: uid(), time: nextTime, label: "", note: "" });
+    renderTimeline();
+    queueSave();
+    const inputs = document.querySelectorAll('[data-field="label"]');
+    if(inputs.length) inputs[inputs.length-1].focus();
+  });
+}
+</script>
+</body>
+</html>
